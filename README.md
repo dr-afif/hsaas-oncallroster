@@ -1,58 +1,59 @@
 # HSAAS On-Call Doctor Dashboard
 
-A high-performance, mobile-optimized Progressive Web App (PWA) for managing and viewing hospital on-call rosters. Designed for speed, reliability, and ease of migration to institutional infrastructure.
-
-## 🚀 Key Features
-- **Instant Load:** Uses LocalStorage for immediate data rendering.
-- **Full Offline Support:** Works without internet connection once synced.
-- **Date Navigation:** Integrated calendar picker and daily flip controls.
-- **Smart Data Trimming:** Automatically keeps only recent history and current month for maximum performance.
-- **High-Efficiency Search:** Debounced and pre-cached search logic for smooth interaction.
+A mobile-first Progressive Web App (PWA) for **Hospital Sultan Abdul Aziz Shah (HSAAS)** doctors and staff to view daily on-call rosters, contact on-call doctors, and browse official roster documents from anywhere.
 
 ---
 
-## 🏛 Migration & Self-Hosting Guide
+## ✨ What the App Does
 
-This application is designed to be "Server-Agnostic" and can be hosted entirely within an internal institutional network (e.g., University or Hospital server) to ensure privacy and security.
+### 1. Daily On-Call Roster (`Home`)
+- **Department Cards:** Displays each department's on-call doctors, roles, and phone numbers for the selected date.
+- **Date Navigation:** Step forward or backward day-by-day, pick any date with the calendar picker, or jump straight back to **Today**.
+- **Department Quick-Jump Chips:** Sticky horizontal chip bar to jump directly to any department, with active-section highlighting as you scroll.
+- **Instant Search & Highlighting:** Filter across departments, doctor names, and roles in real time with matched terms highlighted.
+- **One-Tap Call & WhatsApp:** Every doctor row includes direct `tel:` call and WhatsApp (`wa.me`) action buttons.
+- **Share Roster Card as Image:** Export any department's on-call card as a PNG image along with formatted roster text via Web Share or download.
 
-### 1. Hosting the Web App
-The project is built with vanilla HTML/JS/CSS. It can be served by any standard web server:
-- Apache / Nginx / IIS
-- Node.js (serve)
+### 2. Contacts Directory (`Contacts`)
+- **Searchable Department Directory:** Browse doctor phone numbers grouped into collapsible department sections, with real-time search.
+- **Call, WhatsApp & Share:** Call or message any doctor directly, or share a formatted contact card (department, name, phone, and WhatsApp link).
 
-**Production Note:** Ensure the app is served via **HTTPS** for Service Worker (offline mode) and PWA features to function correctly.
+### 3. Roster File Viewer (`File`)
+- **Google Drive Browser:** Browse folders of original roster documents with breadcrumb navigation and local caching.
+- **In-App File Preview:** Open and view roster documents inside an embedded modal viewer without leaving the app.
 
-### 2. Centralized Configuration (`config.js`)
-All environment-specific variables are located in `config.js`. To migrate:
-1. Move the project folder to the hospital server.
-2. Update `config.js` with institutional endpoints:
-   - `SNAPSHOT_URL`: Set to `'./snapshot.json'` for local hosting.
-   - `BACKEND_URL`: Point to your internal Sheets proxy.
-   - `DRIVE_API_KEY`: Hospital-specific restricted Google API Key.
+### 4. Mobile & PWA Experience
+- **Swipe & Bottom-Nav Navigation:** Switch between **File**, **Home**, and **Contacts** using the bottom navigation bar or horizontal swipe gestures with haptic feedback.
+- **Dark / Light Mode:** Theme toggle persisted across sessions.
+- **Installable PWA & Offline Support:** Can be installed on mobile/desktop home screens, uses `LocalStorage` caching for fast loads, and includes an offline fallback page.
 
-### 3. Internal Data Updates (`internal_updater.js`)
-To avoid dependency on GitHub Actions or public cloud sync:
-1. Install Node.js on your server.
-2. Schedule a "Cron Job" or Task to run `internal_updater.js` periodically (e.g., every hour).
+### 5. Authentication & Access Control
+- **Supabase Auth & Viewer Gating:** All core pages (`index.html`, `contacts.html`, `fileviewer.html`) require authentication and verified viewer access (`check_viewer_access`).
+- **Temporary UPM Access:** Supports access requests and verification for `@upm.edu.my` and `@student.upm.edu.my` users (`signup.html`, `access-denied.html`, and `user-guide.html`).
+
+---
+
+## 🛠 Tech Stack & Deployment
+
+- **Frontend:** Vanilla HTML, CSS, and JavaScript (no build step required for UI assets)
+- **Backend & Auth:** Supabase (`@supabase/supabase-js`)
+- **Hosting:** Static hosting (Cloudflare Pages via `build.sh` / `wrangler.jsonc`, or any HTTPS web server such as Nginx, Apache, or IIS)
+
+### Local Development
+1. Copy `app-config.template.js` to `app-config.js` and fill in your `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+2. Start a local static server:
    ```bash
-   node internal_updater.js
+   npx serve .
    ```
-3. This script fetches fresh data from the Google Sheets proxy and saves it as a local `snapshot.json`.
 
-### 4. Authentication Migration
-The current setup uses Auth0. For institutional migration:
-1. Locate the authentication logic in `auth/auth.js`.
-2. Replace it with your institutional Single Sign-On (SSO) provider (Azure AD, Okta, LDAP, etc.).
-3. The app is structure-neutral, so you only need to ensure the "Guard" logic in HTML files calls your new auth script.
+> **Production Note:** Serve the app over **HTTPS** so the Service Worker, offline support, and PWA install prompt work properly.
 
----
-
-## 🛠 Development Commands
-- **Start Local Server:** `npx serve .`
-- **Manual Data Sync:** `node internal_updater.js`
-- **Trim Snapshot:** Local data is automatically trimmed by the updater script to keep the app lean.
+### Cloudflare Pages Deployment
+Set the following environment variables in Cloudflare Pages, and use `bash build.sh` as the build command to generate `app-config.js`:
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
 
 ---
 
-**Author:** Dr. Muhammad Afif Abdullah
+**Author:** Dr. Muhammad Afif Abdullah  
 **Version:** 2.4.0
