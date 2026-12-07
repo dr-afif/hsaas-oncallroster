@@ -78,7 +78,7 @@ async function fetchContacts() {
       renderDepartments(data);
       const sourceEl = document.getElementById("data-source");
       if (sourceEl) sourceEl.textContent = "🔄 Using cached data...";
-      lastDataHash = JSON.stringify(data);
+      lastContactsHash = JSON.stringify(data);
     } catch (e) { }
   }
 
@@ -135,13 +135,13 @@ async function fetchContacts() {
 
     // Update UI Only if data changed
     const freshHash = JSON.stringify(data);
-    if (freshHash !== lastDataHash) {
+    if (freshHash !== lastContactsHash) {
       allContactsData = data;
       renderDepartments(data);
       const sourceEl = document.getElementById("data-source");
       if (sourceEl) sourceEl.textContent = "✨ Updated with new data";
       localStorage.setItem('contacts_cache', freshHash);
-      lastDataHash = freshHash;
+      lastContactsHash = freshHash;
     } else {
       const sourceEl = document.getElementById("data-source");
       if (sourceEl) {
@@ -151,7 +151,7 @@ async function fetchContacts() {
     }
   } catch (err) {
     console.error("Contacts Load Error:", err);
-    if (!lastDataHash) {
+    if (!lastContactsHash) {
       showError(err.message || 'Failed to load contacts.');
     }
   }

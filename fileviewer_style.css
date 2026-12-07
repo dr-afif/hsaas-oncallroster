@@ -134,3 +134,14 @@
   height: 100%;
   border: none;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  #file-loader .book-icon {
+    animation: files-loader-float 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes files-loader-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
