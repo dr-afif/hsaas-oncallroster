@@ -116,7 +116,6 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log("⚡ INSTANT load from cache for", currentFolder.id);
     renderFilesUI(cachedFiles);
     updateBreadcrumb();
-    hideLoader();
   }
 });
 
@@ -129,41 +128,22 @@ async function startGapi() {
     await new Promise(r => setTimeout(r, 100));
     if (++tries > 100) {
       console.error("GAPI timed out");
-      showFilesError("Google API failed to load. Please check your connection and reload.");
+      hideLoader();
+      fileList.textContent = "Google API failed to load.";
       return;
     }
   }
-  gapi.load("client", {
-    callback: initializeGapiClient,
-    onerror: () => showFilesError("Google API failed to load."),
-    timeout: 10000,
-    ontimeout: () => showFilesError("Google API took too long to load.")
-  });
+  gapi.load("client", initializeGapiClient);
 }
 startGapi();
-
-function showFilesError(message) {
-  const currentFolder = folderStack[folderStack.length - 1];
-  if (currentFolder && getFilesFromCache(currentFolder.id)) return;
-  hideLoader();
-  fileList.textContent = message;
-}
-
-function withTimeout(promise, message) {
-  let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(message)), 15000);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
 
 async function initializeGapiClient() {
   console.log("👉 initializeGapiClient...");
   try {
-    await withTimeout(gapi.client.init({
+    await gapi.client.init({
       apiKey: API_KEY,
       discoveryDocs: ["https://www.googleapis.com/discovery/v1/apis/drive/v3/rest"],
-    }), "Google Drive initialization timed out.");
+    });
     if(window.PerfTracker) window.PerfTracker.end("Google API load time");
     console.log("👉 Drive API ready");
     // On page load: Restore the last folder from the stack
@@ -171,7 +151,8 @@ async function initializeGapiClient() {
     await listFiles(currentFolder.id);
   } catch (err) {
     console.error("GAPI Init Error:", err);
-    showFilesError("Failed to connect to Google Drive. Please check your connection and reload.");
+    hideLoader();
+    fileList.textContent = "Failed to connect to Google Drive.";
   }
 }
 
@@ -184,19 +165,18 @@ async function listFiles(folderId) {
     console.log("⚡ Instant load from cache");
     renderFilesUI(cachedFiles);
     updateBreadcrumb();
-    hideLoader();
   }
 
   // 📡 2. Fetch fresh data from Google Drive in the background
   try {
     if(window.PerfTracker) window.PerfTracker.start("Snapshot fetch time");
     console.log(`📂 Fetching live files for folder: ${folderId}`);
-    const response = await withTimeout(gapi.client.drive.files.list({
+    const response = await gapi.client.drive.files.list({
       q: `'${folderId}' in parents and trashed=false`,
       orderBy: "folder,name desc",
       pageSize: 100,
       fields: "files(id, name, mimeType, webViewLink, iconLink, thumbnailLink)"
-    }), "Google Drive request timed out.");
+    });
 
     const files = response.result.files || [];
     if(window.PerfTracker) window.PerfTracker.end("Snapshot fetch time");
@@ -205,7 +185,7 @@ async function listFiles(folderId) {
     const freshHash = JSON.stringify(files);
     const cachedHash = JSON.stringify(cachedFiles || []);
 
-    if (cachedFiles && freshHash === cachedHash) {
+    if (freshHash === cachedHash) {
       console.log("No changes in Drive, skipping render.");
       return; // Skip re-render entirely
     }

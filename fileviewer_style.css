@@ -134,14 +134,3 @@
   height: 100%;
   border: none;
 }
-/* Animate the Files loader unless the user requests reduced motion. */
-@media (prefers-reduced-motion: no-preference) {
-  #file-loader .book-icon {
-    animation: files-loader-breathe 1.2s ease-in-out infinite;
-  }
-}
-
-@keyframes files-loader-breathe {
-  0%, 100% { transform: translateY(0); opacity: 0.7; }
-  50% { transform: translateY(-7px); opacity: 1; }
-}
