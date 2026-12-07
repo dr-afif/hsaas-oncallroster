@@ -37,18 +37,31 @@ async function getSupabase() {
 }
 
 let lastDataHash = "";
+let visibleRoster = null;
 let allContactsMap = {}; // Global map for name matching
 let currentViewDate = getInitialDate();
 let searchTimeout;
+let syncDepartmentChips;
+let departmentScrollFrame = 0;
 
 // --- Initialization ---
 document.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('scroll', scheduleDepartmentChipSync, { passive: true });
+  window.addEventListener('resize', scheduleDepartmentChipSync);
   updateHeaderDate();
   loadDashboard().catch(err => {
     console.error("Dashboard Init Error:", err);
     showError(err.message);
   });
 });
+
+function scheduleDepartmentChipSync() {
+  if (departmentScrollFrame || !syncDepartmentChips) return;
+  departmentScrollFrame = window.requestAnimationFrame(() => {
+    departmentScrollFrame = 0;
+    syncDepartmentChips?.();
+  });
+}
 
 function getInitialDate() {
   const now = new Date();
@@ -105,6 +118,7 @@ function handleDatePicker(input) {
 }
 
 function showError(msg) {
+  renderDepartmentChips();
   const container = document.getElementById('doctor-list');
   if (container) {
     container.innerHTML = `
@@ -121,6 +135,7 @@ function showError(msg) {
 
 // --- Data Fetching ---
 function showSkeleton() {
+  renderDepartmentChips();
   const container = document.getElementById('doctor-list');
   if (!container) return;
   container.innerHTML = Array(3).fill(`
@@ -138,6 +153,7 @@ function showSkeleton() {
 async function loadDashboard() {
   const dateStr = formatAsYYYYMMDD(currentViewDate);
   const cacheKey = `roster_${dateStr}`;
+  visibleRoster = null;
 
   // 1. Try Cache
   const cachedData = localStorage.getItem(cacheKey);
@@ -147,7 +163,8 @@ async function loadDashboard() {
       window._orderedDepts = JSON.parse(localStorage.getItem('dept_order_cache') || '[]');
       window._deptNames = JSON.parse(localStorage.getItem('dept_names_cache') || '{}');
       allContactsMap = JSON.parse(localStorage.getItem('contacts_cache_map') || '{}');
-      renderDashboard(data, "🔄 Using cached data...");
+      visibleRoster = data;
+      renderDashboard(data, "🔄 Using cached data...", getRosterQuery());
       lastDataHash = JSON.stringify(data);
     } catch (e) {
       console.warn("Cache fail", e);
@@ -172,6 +189,7 @@ async function loadDashboard() {
     if (deptsRes.error) throw deptsRes.error;
     if (allContactsRes.error) console.warn("Contacts fetch failed", allContactsRes.error);
 
+    if (dateStr !== formatAsYYYYMMDD(currentViewDate)) return;
     const { data } = rosterRes;
     const orderedDepts = deptsRes.data.map(d => d.id.toUpperCase());
     const deptNames = {};
@@ -198,8 +216,10 @@ async function loadDashboard() {
 
     console.log(`Received ${rosterRes.data.length} rows`);
     const freshHash = JSON.stringify(data);
-    if (freshHash !== lastDataHash) {
-      renderDashboard(data, "✨ Updated with new data");
+    const shouldRender = !visibleRoster || freshHash !== lastDataHash;
+    visibleRoster = data;
+    if (shouldRender) {
+      renderDashboard(data, "✨ Updated with new data", getRosterQuery());
       localStorage.setItem(cacheKey, freshHash);
       lastDataHash = freshHash;
     } else {
@@ -211,6 +231,7 @@ async function loadDashboard() {
     }
 
     if (data.length === 0) {
+      renderDepartmentChips();
       const container = document.getElementById("doctor-list");
       if (container) {
         container.innerHTML = `
@@ -241,14 +262,16 @@ async function loadDashboard() {
 }
 
 // --- Search & Filtering ---
+function getRosterQuery() {
+  return document.getElementById('global-search-input')?.value.trim().toLowerCase() || '';
+}
+
 function handleSearch() {
   clearTimeout(searchTimeout);
   searchTimeout = setTimeout(() => {
-    const query = document.getElementById('global-search-input')?.value.toLowerCase() || '';
-    const dateStr = formatAsYYYYMMDD(currentViewDate);
-    const data = JSON.parse(localStorage.getItem(`roster_${dateStr}`) || '[]');
-    const sourceLabel = document.getElementById("data-source")?.textContent || '';
-    renderDashboard(data, sourceLabel, query);
+    if (!visibleRoster?.length) return;
+    const sourceLabel = document.getElementById("data-source")?.textContent || "";
+    renderDashboard(visibleRoster, sourceLabel, getRosterQuery());
   }, 150);
 }
 
@@ -269,8 +292,9 @@ function renderDashboard(data, sourceLabel, query = '') {
   if (!container) return;
 
   if (!data || data.length === 0) {
+    renderDepartmentChips();
     if (query) {
-      container.innerHTML = `<p class="p-8 text-center text-muted">No results found for "${query}"</p>`;
+      container.innerHTML = `<p class="p-8 text-center text-muted">No matching doctors or departments.</p>`;
     }
     return;
   }
@@ -311,11 +335,13 @@ function renderDashboard(data, sourceLabel, query = '') {
   deptsInOrder.forEach(mainDept => {
     const subGroups = grouped[mainDept];
     if (!subGroups) return;
+    const displayName = window._deptNames?.[mainDept] || mainDept;
     let subHtml = '';
 
     Object.entries(subGroups).forEach(([subDept, doctors]) => {
       const filteredDoctors = doctors.filter(d =>
         mainDept.toLowerCase().includes(query) ||
+        displayName.toLowerCase().includes(query) ||
         subDept.toLowerCase().includes(query) ||
         d.name.toLowerCase().includes(query) ||
         d.phone.includes(query)
@@ -326,13 +352,12 @@ function renderDashboard(data, sourceLabel, query = '') {
           subHtml += `<h3>${highlightText(subDept, query)}</h3>`;
         }
         filteredDoctors.forEach(({ name, phone }) => {
-          subHtml += renderDoctorRow(highlightText(name, query), highlightText(phone, query));
+          subHtml += renderDoctorRow(name, phone, query);
         });
       }
     });
 
     if (subHtml) {
-      const displayName = (window._deptNames && window._deptNames[mainDept]) || mainDept;
       const cardId = `dept-card-${mainDept.replace(/\s+/g, '-')}`;
       
       html += `
@@ -350,10 +375,73 @@ function renderDashboard(data, sourceLabel, query = '') {
   });
 
   container.innerHTML = html || `<p class="p-8 text-center text-muted">No results found for "${query}"</p>`;
+  renderDepartmentChips(container);
   if(window.PerfTracker) window.PerfTracker.print();
 }
 
-function renderDoctorRow(name, phone) {
+function renderDepartmentChips(container) {
+  const bar = document.getElementById('dept-chips-bar');
+  if (!bar) return;
+
+  const headings = Array.from(container?.querySelectorAll('.doctor-card .card-header h2') || []);
+  const cards = headings.map(heading => heading.closest('.doctor-card'));
+  const header = bar.closest('header');
+  const scrollBehavior = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  const previousScroll = bar.scrollLeft;
+  const chips = headings.map((heading, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'dept-chip';
+    button.textContent = heading.textContent;
+    heading.tabIndex = -1;
+    button.addEventListener('click', () => {
+      const headerBottom = header.getBoundingClientRect().bottom;
+      const cardTop = cards[index].getBoundingClientRect().top;
+      heading.focus({ preventScroll: true });
+      window.scrollTo({
+        top: window.scrollY + cardTop - headerBottom - 12,
+        behavior: scrollBehavior()
+      });
+    });
+    return button;
+  });
+  bar.replaceChildren(...chips);
+  bar.hidden = chips.length === 0;
+  bar.scrollLeft = previousScroll;
+  syncDepartmentChips = null;
+  if (!chips.length) return;
+
+  let activeIndex = -1;
+  syncDepartmentChips = () => {
+    const readingLine = header.getBoundingClientRect().bottom + 28;
+    let nextIndex = 0;
+    for (let index = 1; index < cards.length; index++) {
+      if (cards[index].getBoundingClientRect().top > readingLine) break;
+      nextIndex = index;
+    }
+    // The last card can be visible without reaching the header on short lists.
+    const scroller = document.scrollingElement;
+    if (scroller && window.scrollY > 0 && scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 2) {
+      nextIndex = chips.length - 1;
+    }
+    if (nextIndex === activeIndex) return;
+    chips[activeIndex]?.removeAttribute('aria-current');
+    const chip = chips[nextIndex];
+    chip.setAttribute('aria-current', 'location');
+    activeIndex = nextIndex;
+
+    const rowBounds = bar.getBoundingClientRect();
+    const chipBounds = chip.getBoundingClientRect();
+    if (chipBounds.left < rowBounds.left || chipBounds.right > rowBounds.right) {
+      const offset = (chipBounds.left + chipBounds.right - rowBounds.left - rowBounds.right) / 2;
+      bar.scrollTo({ left: bar.scrollLeft + offset, behavior: scrollBehavior() });
+    }
+  };
+  syncDepartmentChips();
+}
+
+function renderDoctorRow(name, phone, query) {
+  const labelName = String(name).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   const cleanPhone = phone ? phone.replace(/\D/g, '') : '';
   const tel = cleanPhone ? `tel:${phone}` : '#';
   const wa = cleanPhone ? `https://wa.me/6${cleanPhone}` : '#';
@@ -361,14 +449,14 @@ function renderDoctorRow(name, phone) {
   return `
         <div class="doctor-row">
             <div class="doctor-info">
-                <strong>${name}</strong>
-                <span>${phone || 'No phone'}</span>
+                <strong>${highlightText(name, query)}</strong>
+                <span>${highlightText(phone || 'No phone', query)}</span>
             </div>
             <div class="contact-icons">
-                <a href="${tel}" onclick="triggerHaptic()" class="icon-link">
+                <a href="${tel}" aria-label="Call ${labelName}" onclick="triggerHaptic()" class="icon-link">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                 </a>
-                <a href="${wa}" onclick="triggerHaptic()" target="_blank" class="icon-link">
+                <a href="${wa}" aria-label="WhatsApp ${labelName}" onclick="triggerHaptic()" target="_blank" class="icon-link">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#25D366"><path d="M12.031 6.172c-2.203 0-4.004 1.8-4.004 4.004 0 .823.252 1.589.687 2.22l-.547 2.015 2.072-.544c.541.311 1.171.492 1.844.492 2.203 0 4.004-1.8 4.004-4.004 0-2.203-1.801-4.004-4.056-4.004zM12.031 2c-5.523 0-10 4.477-10 10 0 1.765.459 3.42 1.258 4.851l-1.332 4.904 5.034-1.321c1.45.811 3.125 1.271 4.912 1.271 5.523 0 10-4.477 10-10s-4.477-10-9.872-10z"/></svg>
                 </a>
             </div>

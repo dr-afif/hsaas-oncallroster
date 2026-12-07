@@ -2,6 +2,7 @@
 (function () {
     let startX = 0;
     let isDragging = false;
+    let trackTouch = false;
 
     const pages = ['fileviewer.html', 'index.html', 'contacts.html'];
     const currentPath = window.location.pathname.toLowerCase();
@@ -32,11 +33,19 @@
     }
 
     // Touch Events
-    document.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
-    document.addEventListener('touchend', e => { handleEnd(e.changedTouches[0].clientX); }, { passive: true });
+    document.addEventListener('touchstart', e => {
+        trackTouch = !e.target.closest?.('#dept-chips-bar');
+        if (trackTouch) startX = e.touches[0].clientX;
+    }, { passive: true });
+    document.addEventListener('touchend', e => {
+        if (trackTouch) handleEnd(e.changedTouches[0].clientX);
+        trackTouch = false;
+    }, { passive: true });
+    document.addEventListener('touchcancel', () => { trackTouch = false; }, { passive: true });
 
     // Mouse Events (Desktop Drag Support)
     document.addEventListener('mousedown', e => {
+        if (e.target.closest?.('#dept-chips-bar')) return;
         startX = e.clientX;
         isDragging = true;
     });

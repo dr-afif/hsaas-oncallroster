@@ -55,4 +55,9 @@ The current setup uses Auth0. For institutional migration:
 ---
 
 **Author:** Dr. Muhammad Afif Abdullah
-**Version:** 2.0 (Migration-Ready)
+**Version:** 2.5.0
+
+See [CHANGELOG.md](CHANGELOG.md) for the release history. From the repository
+root, run `node version-updater.mjs minor` for a feature release, `patch` for a
+fix release, or `major` for a breaking release. Review the resulting diff
+and add the release notes before publishing.

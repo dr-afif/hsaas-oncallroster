@@ -229,6 +229,7 @@ function toggleDept(el) {
 }
 
 function renderContactRow(name, phone, dept) {
+  const labelName = String(name).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   const cleanPhone = phone ? phone.replace(/\D/g, '') : '';
   const tel = cleanPhone ? `tel:${phone}` : '#';
   const wa = cleanPhone ? `https://wa.me/6${cleanPhone}` : '#';
@@ -240,10 +241,10 @@ function renderContactRow(name, phone, dept) {
                 <span>${phone || 'No phone'}</span>
             </div>
             <div class="contact-icons">
-                <a href="${tel}" onclick="triggerHaptic()" class="icon-link">
+                <a href="${tel}" aria-label="Call ${labelName}" onclick="triggerHaptic()" class="icon-link">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                 </a>
-                <a href="${wa}" onclick="triggerHaptic()" target="_blank" class="icon-link">
+                <a href="${wa}" aria-label="WhatsApp ${labelName}" onclick="triggerHaptic()" target="_blank" class="icon-link">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#25D366"><path d="M12.031 6.172c-2.203 0-4.004 1.8-4.004 4.004 0 .823.252 1.589.687 2.22l-.547 2.015 2.072-.544c.541.311 1.171.492 1.844.492 2.203 0 4.004-1.8 4.004-4.004 0-2.203-1.801-4.004-4.056-4.004zM12.031 2c-5.523 0-10 4.477-10 10 0 1.765.459 3.42 1.258 4.851l-1.332 4.904 5.034-1.321c1.45.811 3.125 1.271 4.912 1.271 5.523 0 10-4.477 10-10s-4.477-10-9.872-10z"/></svg>
                 </a>
                 <button onclick="shareContact('${name.replace(/'/g, "\\'")}', '${phone}', '${dept.replace(/'/g, "\\'")}')" class="icon-link share-btn" title="Share Contact">

@@ -1,5 +1,4 @@
 import fs from 'fs';
-import path from 'path';
 
 const FILES_TO_UPDATE_HTML = [
   'index.html',
@@ -10,8 +9,7 @@ const FILES_TO_UPDATE_HTML = [
   'access-denied.html'
 ];
 
-const CONFIG_TEMPLATE = 'app-config.template.js';
-const CONFIG_FILE = 'app-config.js';
+const VERSION_FILE = 'version.js';
 const SERVICE_WORKER = 'service-worker.js';
 const README = 'README.md';
 
@@ -37,11 +35,11 @@ async function updateVersion() {
     process.exit(1);
   }
 
-  // 1. Read current version from template
-  let templateContent = fs.readFileSync(CONFIG_TEMPLATE, 'utf8');
-  const versionMatch = templateContent.match(/window\.APP_VERSION = "([^"]+)"/);
+  const versionContent = fs.readFileSync(VERSION_FILE, 'utf8');
+  const versionPattern = /const version = "(\d+\.\d+\.\d+)";/;
+  const versionMatch = versionContent.match(versionPattern);
   if (!versionMatch) {
-    console.error('Could not find version in app-config.template.js');
+    console.error(`Could not find a semantic version in ${VERSION_FILE}`);
     process.exit(1);
   }
 
@@ -49,22 +47,7 @@ async function updateVersion() {
   const newVersion = bumpVersion(currentVersion, type);
   console.log(`Bumping version: ${currentVersion} -> ${newVersion} (${type})`);
 
-  // 2. Update app-config.template.js
-  templateContent = templateContent.replace(
-    /window\.APP_VERSION = "[^"]+"/,
-    `window.APP_VERSION = "${newVersion}"`
-  );
-  fs.writeFileSync(CONFIG_TEMPLATE, templateContent);
-
-  // 3. Update app-config.js (if it exists)
-  if (fs.existsSync(CONFIG_FILE)) {
-    let configContent = fs.readFileSync(CONFIG_FILE, 'utf8');
-    configContent = configContent.replace(
-      /window\.APP_VERSION = "[^"]+"/,
-      `window.APP_VERSION = "${newVersion}"`
-    );
-    fs.writeFileSync(CONFIG_FILE, configContent);
-  }
+  fs.writeFileSync(VERSION_FILE, versionContent.replace(versionPattern, `const version = "${newVersion}";`));
 
   // 4. Update service-worker.js
   let swContent = fs.readFileSync(SERVICE_WORKER, 'utf8');
@@ -91,12 +74,6 @@ async function updateVersion() {
     // Update query strings: .js?v=X or .css?v=X
     htmlContent = htmlContent.replace(/(\.js\?v=|\.css\?v=)[0-9.]+/g, `$1${newVersion}`);
     
-    // Update hardcoded version display: <small id="app-version-display">Version X</small>
-    htmlContent = htmlContent.replace(
-      /(<small id="app-version-display">Version )[0-9.]+(<\/small>)/,
-      `$1${newVersion}$2`
-    );
-
     fs.writeFileSync(file, htmlContent);
     console.log(`Updated ${file}`);
   });

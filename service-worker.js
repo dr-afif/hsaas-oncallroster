@@ -1,8 +1,13 @@
-const CACHE_NAME = "roster-cache-v24";
+const CACHE_NAME = "roster-cache-v25";
 const urlsToCache = [
   "./",
   "./config.js",
   "./hsaas-logo.png",
+  "./header.js",
+  "./version.js",
+  "./branding/hsaas-color.png",
+  "./branding/hsaas-dark-ink.png",
+  "./branding/hsaas-light-ink.png",
   "./index.html",
   "./contacts.html",
   "./style.css",

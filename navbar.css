@@ -7,6 +7,8 @@
   --bg-card: #ffffff;
   --text-main: #0f172a;
   --text-muted: #64748b;
+  --text-danger: #b4232c;
+  --logo-maroon: #a51c42;
   --border: #e2e8f0;
   --glass: rgba(255, 255, 255, 0.7);
   --glass-border: rgba(255, 255, 255, 0.4);
@@ -20,6 +22,8 @@
   --bg-card: #0f172a;
   --text-main: #f1f5f9;
   --text-muted: #94a3b8;
+  --text-danger: #fda4af;
+  --logo-maroon: #f07b9a;
   --border: #1e293b;
   --glass: rgba(15, 23, 42, 0.7);
   --glass-border: rgba(255, 255, 255, 0.05);
@@ -97,7 +101,7 @@ body {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--glass-border);
-  padding: 1.25rem 1rem 0.75rem;
+  padding: 0.75rem 1rem 0.6rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -105,59 +109,178 @@ body {
 }
 
 .header-top {
+  position: relative;
   width: 100%;
-  display: grid;
-  grid-template-columns: 40px 1fr 40px;
-  /* Symmetry for centering */
-  align-items: center;
   max-width: 600px;
-}
-
-#logo {
-  grid-column: 2;
-  justify-self: center;
-  width: 162px;
-  /* Matches the width of the 'ON-CALL DOCTORS' title */
-  height: auto;
-  border-radius: 12px;
-  /* Rounded corners for the new logo */
-  border: 3px solid #dcdcde;
-  /* Matching grey border */
-}
-
-[data-theme='dark'] #logo {
-  filter: none;
-}
-
-.user-profile-email {
-  font-size: 0.70rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  text-align: center;
-  background: var(--primary-glow);
-  padding: 4px 10px;
-  border-radius: 12px;
-  display: inline-block;
-  margin-top: -2px;
-  margin-bottom: 4px;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.theme-toggle {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  display: flex;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 96px;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
+  gap: 4px;
+}
+
+.reference-wordmark {
+  display: block;
+  width: 78px;
+  aspect-ratio: 465 / 89;
+  justify-self: start;
+  background-color: var(--logo-maroon);
+  mask: url("branding/hsaas-dark-ink.png") 94.88% 23.72% / 234.41% 341.57% no-repeat;
+}
+
+.reference-lockup {
+  display: block;
+  width: min(13rem, 100%);
+  aspect-ratio: 450 / 194;
+  background: url("branding/hsaas-color.png") 98.19% 70.91% / 369.78% 156.70% no-repeat;
+}
+
+[data-theme='dark'] .reference-lockup {
+  aspect-ratio: 465 / 201;
+  background: linear-gradient(to bottom, white 47%, var(--logo-maroon) 47% 63%, white 63%);
+  mask: url("branding/hsaas-light-ink.png") 94.88% 49.51% / 234.41% 151.24% no-repeat;
+}
+
+.header-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.header-actions .theme-toggle,
+.account-toggle {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
   color: var(--text-main);
   box-shadow: var(--shadow-premium);
+  cursor: pointer;
+}
+
+.account-toggle { list-style: none; }
+.account-toggle::-webkit-details-marker { display: none; }
+
+.account-card {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1;
+  width: min(21rem, 100%);
+  max-height: calc(100dvh - 5.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: var(--shadow-premium);
+  overflow-wrap: anywhere;
+}
+
+.account-heading {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding-inline: 44px;
+  text-align: center;
+}
+
+.account-heading h2 { font-size: 0.9375rem; }
+
+.account-close {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.account-close:hover { background: var(--bg-page); }
+
+.account-brand {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0 0.9rem;
+  text-align: center;
+}
+
+.account-app-name { font-weight: 700; }
+
+.account-version {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--bg-page);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.account-identity {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-page);
+}
+
+.account-identity dt,
+.account-caption {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.account-card .user-profile-email {
+  margin-top: 0.2rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.account-credit {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.9rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.account-creator {
+  color: var(--text-main);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.account-status:not(:empty) {
+  margin-top: 0.45rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.account-logout {
+  min-height: 44px;
+  width: 100%;
+  margin-top: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-page);
+  color: var(--text-danger);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  padding: 0 0.75rem;
+  cursor: pointer;
 }
 
 .header-title {

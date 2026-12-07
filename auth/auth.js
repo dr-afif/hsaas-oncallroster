@@ -43,7 +43,10 @@
 
   async function logout() {
     const sb = await getSupabase();
-    await sb.auth.signOut();
+    const { error } = await sb.auth.signOut();
+    if (error) throw error;
+    sessionStorage.removeItem('fast_auth_expires');
+    sessionStorage.removeItem('post_login_redirect');
     location.replace('./login.html');
   }
 
