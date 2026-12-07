@@ -116,6 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
     console.log("⚡ INSTANT load from cache for", currentFolder.id);
     renderFilesUI(cachedFiles);
     updateBreadcrumb();
+    hideLoader();
   }
 });
 
@@ -165,6 +166,7 @@ async function listFiles(folderId) {
     console.log("⚡ Instant load from cache");
     renderFilesUI(cachedFiles);
     updateBreadcrumb();
+    hideLoader();
   }
 
   // 📡 2. Fetch fresh data from Google Drive in the background
@@ -185,7 +187,7 @@ async function listFiles(folderId) {
     const freshHash = JSON.stringify(files);
     const cachedHash = JSON.stringify(cachedFiles || []);
 
-    if (freshHash === cachedHash) {
+    if (cachedFiles && freshHash === cachedHash) {
       console.log("No changes in Drive, skipping render.");
       return; // Skip re-render entirely
     }

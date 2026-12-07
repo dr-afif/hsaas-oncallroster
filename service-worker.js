@@ -1,4 +1,4 @@
-const CACHE_NAME = "roster-cache-v16"; // Bumped to force config.js refresh and new HTML strategy
+const CACHE_NAME = "roster-cache-v24";
 const urlsToCache = [
   "./",
   "./config.js",
